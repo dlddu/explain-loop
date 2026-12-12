@@ -64,7 +64,7 @@ func patternTools(reg *registry.Registry) ([]Tool, map[string]toolHandler) {
 				return nil, &rpcError{Code: codeInvalidParams, Message: "invalid arguments: " + err.Error()}
 			}
 		}
-		return toolResult(map[string]any{"patterns": reg.List(f)}), nil
+		return toolResult(map[string]any{"patterns": patternViews(reg.List(f))}), nil
 	})
 
 	add(Tool{
@@ -180,6 +180,32 @@ func patternTools(reg *registry.Registry) ([]Tool, map[string]toolHandler) {
 	})
 
 	return tools, handlers
+}
+
+// patternView is one pattern plus its performance summary.
+//
+// 사용 횟수와 평균 이해 점수는 PRD-4 가 모은 설명·점수 기록에서 나온다(AC1.5).
+// 그 기록 저장소가 아직 없어 지금은 언제나 "데이터 없음" 이다 — 없는 값을 0 으로
+// 속이지 않는다.
+type patternView struct {
+	registry.Pattern
+	UsageCount   *int     `json:"usage_count"`
+	AverageScore *float64 `json:"average_score"`
+	Performance  string   `json:"performance"`
+}
+
+// patternViews wraps each pattern with its performance summary.
+func patternViews(patterns []registry.Pattern) []patternView {
+	views := make([]patternView, 0, len(patterns))
+	for _, p := range patterns {
+		views = append(views, patternView{
+			Pattern:      p,
+			UsageCount:   nil,
+			AverageScore: nil,
+			Performance:  "데이터 없음",
+		})
+	}
+	return views
 }
 
 func relationsProp() map[string]any {

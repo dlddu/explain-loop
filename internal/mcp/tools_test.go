@@ -229,6 +229,40 @@ func TestListPatternsToolFilters(t *testing.T) {
 	}
 }
 
+// AC1.5 — 점수 기록이 없으면 "데이터 없음" 으로 보인다(0 으로 속이지 않는다).
+func TestListPatternsToolReportsNoPerformanceData(t *testing.T) {
+	reg, err := registry.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	result := callTool(t, reg, "list_patterns", map[string]any{"layer": "representation"})
+	if result["isError"] == true {
+		t.Fatalf("list failed: %s", toolText(t, result))
+	}
+	var payload struct {
+		Patterns []struct {
+			ID           string   `json:"id"`
+			UsageCount   *int     `json:"usage_count"`
+			AverageScore *float64 `json:"average_score"`
+			Performance  string   `json:"performance"`
+		} `json:"patterns"`
+	}
+	if err := json.Unmarshal([]byte(toolText(t, result)), &payload); err != nil {
+		t.Fatalf("list payload: %v", err)
+	}
+	if len(payload.Patterns) != 4 {
+		t.Fatalf("representation patterns = %d, want 4", len(payload.Patterns))
+	}
+	for _, p := range payload.Patterns {
+		if p.Performance != "데이터 없음" {
+			t.Errorf("%s performance = %q, want 데이터 없음", p.ID, p.Performance)
+		}
+		if p.UsageCount != nil || p.AverageScore != nil {
+			t.Errorf("%s got score numbers without score records: %v %v", p.ID, p.UsageCount, p.AverageScore)
+		}
+	}
+}
+
 // 없는 도구 이름은 프로토콜 오류다.
 func TestUnknownTool(t *testing.T) {
 	rec := httptest.NewRecorder()
