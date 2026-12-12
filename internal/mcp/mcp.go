@@ -1,6 +1,6 @@
 // Package mcp serves the Model Context Protocol over Streamable HTTP (JSON responses only).
 //
-// 골격 단계라 도구는 아직 없다. PRD-1~4 의 기능은 registry 에 도구를 등록하는 방식으로 붙인다.
+// PRD-1 의 기능은 registry 에 도구를 등록하는 방식으로 붙인다.
 package mcp
 
 import (
@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/dlddu/explain-loop/internal/registry"
 	"github.com/dlddu/explain-loop/internal/version"
 )
 
@@ -54,12 +55,20 @@ type Tool struct {
 
 // Handler answers POST /mcp.
 type Handler struct {
-	tools []Tool
+	tools    []Tool
+	handlers map[string]toolHandler
 }
 
-// NewHandler returns a handler with no tools registered.
-func NewHandler() *Handler {
-	return &Handler{tools: []Tool{}}
+// NewHandler returns a handler serving the given registry.
+// A nil registry serves no tools — the endpoint then answers protocol basics only.
+func NewHandler(reg *registry.Registry) *Handler {
+	h := &Handler{tools: []Tool{}, handlers: map[string]toolHandler{}}
+	if reg != nil {
+		tools, handlers := patternTools(reg)
+		h.tools = tools
+		h.handlers = handlers
+	}
+	return h
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -94,7 +103,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, rerr := h.dispatch(req.Method)
+	result, rerr := h.dispatch(req.Method, req.Params)
 	if rerr != nil {
 		writeJSON(w, response{JSONRPC: "2.0", ID: req.ID, Error: rerr})
 		return
@@ -102,7 +111,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, response{JSONRPC: "2.0", ID: req.ID, Result: result})
 }
 
-func (h *Handler) dispatch(method string) (any, *rpcError) {
+func (h *Handler) dispatch(method string, params json.RawMessage) (any, *rpcError) {
 	switch method {
 	case "initialize":
 		return map[string]any{
@@ -115,10 +124,28 @@ func (h *Handler) dispatch(method string) (any, *rpcError) {
 	case "tools/list":
 		return map[string]any{"tools": h.tools}, nil
 	case "tools/call":
-		return nil, &rpcError{Code: codeInvalidParams, Message: "unknown tool"}
+		return h.callTool(params)
 	default:
 		return nil, &rpcError{Code: codeMethodNotFound, Message: "method not found: " + method}
 	}
+}
+
+// callTool runs one registered tool.
+func (h *Handler) callTool(params json.RawMessage) (any, *rpcError) {
+	var call struct {
+		Name      string          `json:"name"`
+		Arguments json.RawMessage `json:"arguments"`
+	}
+	if len(bytes.TrimSpace(params)) > 0 {
+		if err := json.Unmarshal(params, &call); err != nil {
+			return nil, &rpcError{Code: codeInvalidParams, Message: "invalid params"}
+		}
+	}
+	handler, ok := h.handlers[call.Name]
+	if !ok {
+		return nil, &rpcError{Code: codeInvalidParams, Message: "unknown tool"}
+	}
+	return handler(call.Arguments)
 }
 
 func errorResponse(id json.RawMessage, code int, msg string) response {

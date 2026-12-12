@@ -9,7 +9,7 @@ WORKDIR /app
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 
 # 외부 의존성이 생기면 go.sum 도 함께 복사한다.
-COPY go.mod ./
+COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
