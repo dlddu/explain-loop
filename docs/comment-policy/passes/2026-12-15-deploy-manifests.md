@@ -1,45 +1,17 @@
-# 판정 패스 — 2026-12-15 · CI·배포 계약(워크플로·deploy 매니페스트)
+# 판정 패스 — 2026-12-15 · 배포 매니페스트 계약(deploy/)
 
-task `rct_20261127-0001` · model `tbm_explain-loop-comment-necessity` · 슬러그 `ci-deploy-contract`
+task `rct_20261127-0001` · model `tbm_explain-loop-comment-necessity` · 슬러그 `deploy-manifests`
 
 ## 이 패스가 판정한 범위
 
 | 범위(파일) | 판정 전 줄 수 | 판정 후 줄 수 | 유지 | 제거 |
 |---|---|---|---|---|
-| `.github/workflows/image.yml` · `.github/workflows/pr.yml` · `.github/workflows/test.yml` | 91 | 68 | 68 | 23 |
 | `deploy/base/deployment.yaml` · `deploy/base/kustomization.yaml` · `deploy/overlays/e2e/kustomization.yaml` · `deploy/overlays/prod/kustomization.yaml` · `deploy/overlays/prod/pvc.yaml` | 40 | 34 | 34 | 6 |
+| `scripts/comment-policy/doc.go` · `scripts/comment-policy/gate.sh` · `scripts/comment-policy/gate_test.go` | 0 | 10 | 10 | 0 |
 
-미판정으로 남긴 범위(`Dockerfile`·`main.go`·`internal/`)와 사유는 [ledger.md](../ledger.md) 와 PR 본문에 적었다.
+이 패스가 판정한 범위는 `deploy/` 와 이 패스가 함께 추가한 게이트 도구(`scripts/comment-policy/`) 다. 워크플로 3개 파일의 판정은 끝냈지만 이 저장소 App 에 `workflows` 권한이 없어 편집을 push 할 수 없어 **이번 PR 에 반영하지 못했다**(PR 본문에 적용 가능한 diff 를 싣는다). `Dockerfile`·`main.go`·`internal/` 는 열린 PR #3 이 같은 파일을 고쳐 다음 슬라이스로 넘긴다. 각 범위의 상태와 사유는 [ledger.md](../ledger.md) 에 있다.
 
 ## 제거 목록
-
-### `.github/workflows/image.yml` (11줄)
-
-- 「# 이미지 발행(ghcr) → 운영 매니페스트 pin(`deploy` 브랜치로 발행).」 — 코드 재진술(워크플로 이름과 `tags:` 줄이 이미 말한다)
-- 바로 뒤 빈 구분선 「#」 — 장식·구분선
-- 「#   ghcr.io/dlddu/explain-loop:<sha>  (Dockerfile)」 — 코드 재진술(`tags:` 줄이 말한다)
-- 앞뒤 빈 구분선 「#」 ×2 — 장식·구분선
-- 「# TODO(k3s-app-bootstrap): 이미지에 들어가지 않는 앱 고유 경로(테스트·스크립트 디렉터리, …」 + 다음 줄 — 작업 흔적(누가·무엇을)
-- 「# 이 job 만 `deploy` 브랜치에 push 한다. 워크플로 기본값은 contents: read 유지.」 — 코드 재진술(`permissions:` 블록이 말한다)
-- 「# main 의 HEAD 가 아니라 방금 빌드한 커밋 그대로를 deploy 의 부모로 삼는다.」 — 코드 재진술(`ref: ${{ github.sha }}` 가 말한다)
-- 「# 첫 항목이 Deployment 이미지다. 나머지는 참조하는 매니페스트가 생기면 고정된다.」 — 코드 재진술(`images=(...)` 배열이 말한다)
-- 「# ── deploy 브랜치로 발행 ──」 — 장식·구분선
-
-### `.github/workflows/pr.yml` (7줄)
-
-- 「#   image -> image.yml  PR head SHA 로 이미지 발행 (pin 은 main push 에서만)」 / 「#   test  -> test.yml …」 — 코드 재진술(`uses:`·`needs:` 가 말한다)
-- 위 두 줄 뒤 빈 구분선 「#」 — 장식·구분선
-- 「# PR 에 새 push 가 오면 이전 실행을 취소한다.」 — 코드 재진술(`concurrency.cancel-in-progress` 가 말한다)
-- 「# 체크 추가: job 을 만들고(또는 workflow_call 파일을 불러) `pr-gate.needs` 에 넣는다.」 — 작업 흔적(누가·무엇을)
-- 「# 브랜치 보호의 required status check 로 거는 **유일한** 이름이다.」 — 코드 재진술(job 이름 `pr-gate` 가 말한다)
-- 바로 뒤 빈 구분선 「#」 — 장식·구분선
-
-### `.github/workflows/test.yml` (5줄)
-
-- 「# ── unit ──」 / 「# ── kind e2e ──」 — 장식·구분선
-- 「# 발행된 이미지로 deploy/overlays/e2e 를 올리고 기동·헬스체크까지 본다(스모크).」 — 코드 재진술(job 의 step 이 말한다)
-- 「# 기능 e2e 는 아래 TODO 자리에 붙인다.」 — 작업 흔적
-- 「# TODO: PRD 기능이 붙으면 테스트 문서(T1–T4) 시나리오를 여기 e2e 로 옮긴다.」 — 작업 흔적
 
 ### `deploy/base/kustomization.yaml` (1줄)
 
@@ -128,3 +100,23 @@ task `rct_20261127-0001` · model `tbm_explain-loop-comment-necessity` · 슬러
 - 「EFS 는 attach 단계가 없어 RWO 가 실질적 배타성을 주지 못하고 … RWX 로 둔다」 — Sablier 0→1 스케일 시 다른 노드에서 다시 붙어야 하므로 RWX 가 필요하다.
 - 「이 이름이 곧 데이터 위치다 … 한쪽을 지우면 양쪽이 지워진다」 — 같은 이름의 PVC 를 다른 앱이 쓰면 디렉터리를 공유하고 한쪽을 지우면 양쪽 데이터가 지워진다.
 - 「prune 비활성: Flux 가 경로 변경·Kustomization 정리 같은 실수로 이 PVC 를 지우지 않게 … 정말 지우려면 이 주석을 빼고 머지한 뒤 직접 삭제한다」 — PVC 를 지울 때 prune 비활성화를 유지해야 하므로 직접 지워야 한다.
+
+### `scripts/comment-policy/gate.sh`
+
+- 「주석 판정 원장 게이트 — docs/comment-policy/ledger.md 의 불변식을 강제하고 집계를 출력한다」 — 게이트가 어떤 불변식을 강제하는지 한 줄로 드러내야 정책 문서를 안 읽어도 CI 실패 원인을 안다.
+- 「강제: 파일 소속 유일·전수 / 행의 줄 수·지문 일치 / 판정 칸 표기 유효 / 표·「읞는 법」 밖 산문 없음」 — 강제되는 네 불변식을 알아야 게이트 실패를 원장 어느 조항 위반으로 읽는지 알 수 있다.
+- 「미판정(`—`)은 실패로 보지 않는다 — 다음 판정 슬라이스가 그 행을 가져간다」 — `—` 행을 실패로 보면 다음 판정 슬라이스를 시작할 수 없다.
+
+### `scripts/comment-policy/doc.go`
+
+- 「Package commentpolicy wires the 주석 판정 원장 게이트 into CI.」 — doc 주석 수준(이름으로 시작하는 한 줄 요약)에 해당하므로 별도 사유를 두지 않는다.
+- 「The gate logic lives in gate.sh (scope.sh applies the same scope rules as the reconciler as-is fingerprint); this package only runs it from `go test ./...` … without a new workflow file」 — 게이트 로직이 gate.sh 에 있고 Go 쪽은 `go test ./...` 에서만它를 실행하는 이유는 워크플로 파일을 늘리지 않기 위해서다 — 이 저장소 App 에 `workflows` 권한이 없어 새 워크플로를 push 할 수 없다.
+
+### `scripts/comment-policy/gate_test.go`
+
+- 「TestCommentPolicyLedgerGate runs the gate in the package directory. A non-zero exit means a ledger invariant (ownership, counts, fingerprints, prose) is broken.」 — 이름으로 시작하는 한 줄 요약 + 실패가 뜻하는 것(어느 불변식이 깨졌는지)을 함께 말한 doc 주석이라 시험 대상이다.
+
+## 이번 패스에서 다루지 않은 범위
+
+- `.github/workflows/image.yml` · `pr.yml` · `test.yml` (91줄) — 판정은 끝냈지만 이 저장소 App 에 `workflows` 권한이 없어 편집을 push 할 수 없다. 적용 가능한 diff 는 PR 본문(`refs/heads/main` 대비)에 실었다. 선행 조건: 저장소 소유자가 App installation 에 `workflows: write` 를 주거나 편집을 직접 반영. 이어받는 주체: 저장소 소유자(`dlddu`).
+- `Dockerfile` · `main.go` · `internal/` (21줄) — 열린 PR #3(인증·패턴 레지스트리)이 같은 파일을 고쳐 이번 슬라이스에서 뺀다. 이어받는 주체: 감지 단계(다음 판정 슬라이스).

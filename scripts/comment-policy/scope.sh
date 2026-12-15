@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# DO NOT EDIT — reconciler control plane 의 as-is versionScript 사본이다.
+# scripts/comment-policy/scope.sh 는 그 사본이며, 원본은 data/to-be-models.json 의
+# tbm_explain-loop-comment-necessity.asIs.versionScript.code 다(손으로 고치지 말고 거기서 복사한다).
+# 머리 5줄의 DO NOT EDIT 표식 때문에 이 파일은 ② 편집 불가 부류로 범위에서 빠진다.
 # as-is = 판정 대상 주석의 지문. 주석이 추가·수정·삭제되거나, 어느 언어군에도 들지 않는 텍스트 파일이
 # 생기고 사라질 때만 값이 변한다. 트리 해시를 쓰지 않으므로 주석과 무관한 코드 변경에는 반응하지 않는다.
 # 범위는 포함 목록이 아니라 「레포 전체 − 제외」다 — 새 디렉터리는 등록 없이 자동으로 스캔된다.
