@@ -1,6 +1,6 @@
 // Package mcp serves the Model Context Protocol over Streamable HTTP (JSON responses only).
 //
-// PRD-1 의 기능은 registry 에 도구를 등록하는 방식으로 붙인다.
+// PRD-1 의 기능은 registry 에, PRD-2 의 기능은 capture 에 도구를 등록하는 방식으로 붙인다.
 package mcp
 
 import (
@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/dlddu/explain-loop/internal/capture"
 	"github.com/dlddu/explain-loop/internal/registry"
 	"github.com/dlddu/explain-loop/internal/version"
 )
@@ -59,14 +60,22 @@ type Handler struct {
 	handlers map[string]toolHandler
 }
 
-// NewHandler returns a handler serving the given registry.
-// A nil registry serves no tools — the endpoint then answers protocol basics only.
-func NewHandler(reg *registry.Registry) *Handler {
+// NewHandler returns a handler serving the given registry and request store.
+// A nil registry or a nil store serves no tools of that kind — the endpoint then
+// answers protocol basics only.
+func NewHandler(reg *registry.Registry, store *capture.Store) *Handler {
 	h := &Handler{tools: []Tool{}, handlers: map[string]toolHandler{}}
 	if reg != nil {
 		tools, handlers := patternTools(reg)
 		h.tools = tools
 		h.handlers = handlers
+	}
+	if store != nil {
+		tools, handlers := contextTools(store)
+		h.tools = append(h.tools, tools...)
+		for name, handler := range handlers {
+			h.handlers[name] = handler
+		}
 	}
 	return h
 }
