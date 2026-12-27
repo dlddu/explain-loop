@@ -5,16 +5,6 @@
 // of case IDs it can decide and reads everything else from the policy document, so
 // a case body never drifts between the document and the judge.
 //
-// Usage:
-//
-//	go run ./scripts/review-policy --policy docs/review-policy.md < paths.txt
-//
-// Exit codes:
-//
-//	0 — no manual-approval case was touched
-//	1 — at least one case was touched (case ID and path are printed)
-//	2 — undecidable (policy unreadable, case IDs disagree, no changed paths)
-//
 // The judge never approves anything. It only reports which case, if any, a human
 // has to look at.
 package main
@@ -89,9 +79,6 @@ func main() {
 	os.Exit(1)
 }
 
-// loadRules reads the case table of the policy document. The table row is
-// "| ID | 대상 | 이유 |" — the target column carries the paths as backticked
-// literals, and a leading "!" marks an exclusion.
 func loadRules(policyPath string) ([]caseRule, error) {
 	raw, err := os.ReadFile(policyPath)
 	if err != nil {
@@ -106,8 +93,6 @@ func loadRules(policyPath string) ([]caseRule, error) {
 			continue
 		}
 		cells := strings.Split(line, "|")
-		// cells[0] is the empty string before the leading "|", cells[1] the ID
-		// and cells[2] the target column.
 		if len(cells) < 3 {
 			return nil, fmt.Errorf("케이스 행 형식이 깨졌다 — %s", strings.TrimSpace(line))
 		}
@@ -147,7 +132,6 @@ func loadRules(policyPath string) ([]caseRule, error) {
 	return rules, nil
 }
 
-// readPaths reads the changed paths from the given reader, one path per line.
 func readPaths(in *os.File) ([]string, error) {
 	seen := map[string]bool{}
 	var paths []string
