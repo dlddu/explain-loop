@@ -9,6 +9,7 @@
 | 2026-12-15 | `deploy/base/deployment.yaml`, `deploy/base/kustomization.yaml`, `deploy/overlays/e2e/kustomization.yaml`, `deploy/overlays/prod/kustomization.yaml`, `deploy/overlays/prod/pvc.yaml` | 34 | `sha256:9fe1a33013d141ef50cdbf5f4a7dc4d78d1220c4a1b8d066364f0de1252891f4` | 완료 | 유지 34 · 제거 6 — [passes/2026-12-15-deploy-manifests.md](passes/2026-12-15-deploy-manifests.md) |
 | 2026-12-15 | `internal/mcp/mcp.go`, `internal/server/server.go`, `internal/version/version.go` | 18 | `sha256:a5d2f345d074c1cdec90d1afb2a05cd0bea389b859765b98940b551c14f27644` | — | 미판정 — 열린 PR #3(인증·패턴 레지스트리)이 같은 파일을 고쳐 이번 슬라이스에서 뺀다 |
 | 2026-12-15 | `scripts/comment-policy/doc.go`, `scripts/comment-policy/gate.sh`, `scripts/comment-policy/gate_test.go` | 10 | `sha256:0e9569964921bec00c67f5de52e0e9761ce87179faf38db45faecab51af39dff` | 완료 | 유지 10 · 제거 0 — [passes/2026-12-15-deploy-manifests.md](passes/2026-12-15-deploy-manifests.md) |
+| 2026-12-27 | `scripts/review-policy/judge.go` | 15 | `sha256:601c9af7abc7b0dca3be5f6def570d7f18e4531494fb35ff84e20b2c7918eb00` | 완료 | 유지 15 · 제거 16 — [passes/2026-12-27-review-policy-judge.md](passes/2026-12-27-review-policy-judge.md) |
 
 ## D 표면 — Python docstring 본문
 
