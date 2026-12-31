@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/dlddu/explain-loop/internal/auth"
+	"github.com/dlddu/explain-loop/internal/registry"
 	"github.com/dlddu/explain-loop/internal/server"
 	"github.com/dlddu/explain-loop/internal/version"
 )
@@ -23,14 +25,20 @@ func main() {
 		addr = "0.0.0.0:8080"
 	}
 
-	srv := &http.Server{
-		Addr:              addr,
-		Handler:           server.App(),
-		ReadHeaderTimeout: 10 * time.Second,
-	}
-
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	opts, err := buildOptions(ctx)
+	if err != nil {
+		slog.Error("startup failed", "error", err)
+		os.Exit(1)
+	}
+
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           server.App(opts),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
 
 	go func() {
 		slog.Info("listening", "addr", addr, "version", version.Version)
@@ -46,4 +54,34 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		slog.Error("shutdown failed", "error", err)
 	}
+}
+
+// buildOptions wires the registry and the bearer gate.
+//
+// 인증이 설정되지 않은 상태로 데이터 도구를 노출하지 않는다 — /mcp 는 공개
+// 주소로 노출되므로 인증 없는 도구는 곧 데이터 노출이다. 인증 설정을 잊은
+// 배포는 도구 없는 서버로 뜬다(안전한 쪽).
+func buildOptions(ctx context.Context) (server.Options, error) {
+	authCfg, err := auth.FromEnv(ctx)
+	switch {
+	case err != nil:
+		slog.Warn("oauth is not configured — data tools stay closed", "error", err)
+		return server.Options{}, nil
+	case authCfg == nil:
+		slog.Warn("oauth is disabled (MCP_AUTH_DISABLED) — data tools are served without a bearer token")
+	}
+
+	reg, err := registry.Open(dataDir())
+	if err != nil {
+		return server.Options{}, err
+	}
+	return server.Options{Registry: reg, Auth: authCfg}, nil
+}
+
+// dataDir is where the pattern registry is kept. The deployment mounts /data.
+func dataDir() string {
+	if dir := os.Getenv("DATA_DIR"); dir != "" {
+		return dir
+	}
+	return "/data"
 }

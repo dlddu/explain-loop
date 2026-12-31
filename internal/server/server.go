@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/dlddu/explain-loop/internal/auth"
 	"github.com/dlddu/explain-loop/internal/mcp"
+	"github.com/dlddu/explain-loop/internal/registry"
 	"github.com/dlddu/explain-loop/internal/version"
 )
 
@@ -16,16 +18,33 @@ type health struct {
 	Version string `json:"version"`
 }
 
+// Options configures App.
+type Options struct {
+	// Registry 가 nil 이면 데이터 읽고 쓰는 도구를 노출하지 않는다.
+	Registry *registry.Registry
+
+	// Auth 가 nil 이면 인증 없이 /mcp 를 연다 (MCP_AUTH_DISABLED=1 — 로컬·kind e2e 전용).
+	Auth *auth.Config
+}
+
 // App builds the HTTP handler.
 //
-// 주의: /mcp 는 아직 인증이 없다. 공개 주소(explain-loop.${PUBLIC_DOMAIN})로 노출되므로
-// 데이터를 읽고 쓰는 도구를 붙이기 전에 homelab-k3s-mcp 처럼 OAuth Bearer 검증을 먼저 넣는다.
-func App() http.Handler {
+// /mcp 는 공개 주소로 노출되므로 데이터를 읽고 쓰는 도구는 OAuth Bearer 검증을
+// 통과한 요청에만 닿는다. 인증이 설정되지 않은 상태에서는 데이터 도구 자체를
+// 등록하지 않는다 — 인증 없는 도구는 노출하지 않는 편이 낫다.
+func App(opts Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", root)
 	mux.HandleFunc("GET /healthz", healthz)
 	mux.HandleFunc("GET /readyz", readyz)
-	mux.Handle("POST /mcp", mcp.NewHandler())
+
+	mcpHandler := mcp.NewHandler(opts.Registry)
+	if opts.Auth != nil {
+		mux.Handle("POST /mcp", opts.Auth.RequireBearer(mcpHandler))
+		mux.Handle("GET /.well-known/oauth-protected-resource", opts.Auth.MetadataHandler())
+	} else {
+		mux.Handle("POST /mcp", mcpHandler)
+	}
 	return logging(mux)
 }
 

@@ -8,7 +8,7 @@ import (
 )
 
 func TestRoutes(t *testing.T) {
-	srv := httptest.NewServer(App())
+	srv := httptest.NewServer(App(Options{}))
 	defer srv.Close()
 
 	cases := []struct {
