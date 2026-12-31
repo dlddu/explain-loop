@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/dlddu/explain-loop/internal/auth"
+	"github.com/dlddu/explain-loop/internal/capture"
 	"github.com/dlddu/explain-loop/internal/registry"
 	"github.com/dlddu/explain-loop/internal/server"
 	"github.com/dlddu/explain-loop/internal/version"
@@ -56,7 +57,7 @@ func main() {
 	}
 }
 
-// buildOptions wires the registry and the bearer gate.
+// buildOptions wires the registry, the request store and the bearer gate.
 //
 // 인증이 설정되지 않은 상태로 데이터 도구를 노출하지 않는다 — /mcp 는 공개
 // 주소로 노출되므로 인증 없는 도구는 곧 데이터 노출이다. 인증 설정을 잊은
@@ -75,7 +76,11 @@ func buildOptions(ctx context.Context) (server.Options, error) {
 	if err != nil {
 		return server.Options{}, err
 	}
-	return server.Options{Registry: reg, Auth: authCfg}, nil
+	store, err := capture.Open(dataDir())
+	if err != nil {
+		return server.Options{}, err
+	}
+	return server.Options{Registry: reg, Capture: store, Auth: authCfg}, nil
 }
 
 // dataDir is where the pattern registry is kept. The deployment mounts /data.

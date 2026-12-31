@@ -11,7 +11,7 @@ import (
 func call(t *testing.T, body string) (*httptest.ResponseRecorder, map[string]any) {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	NewHandler(nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body)))
+	NewHandler(nil, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body)))
 	if rec.Body.Len() == 0 {
 		return rec, nil
 	}

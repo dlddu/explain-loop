@@ -23,7 +23,7 @@ func callTool(t *testing.T, reg *registry.Registry, name string, args any) map[s
 		t.Fatalf("marshal: %v", err)
 	}
 	rec := httptest.NewRecorder()
-	NewHandler(reg).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(string(body))))
+	NewHandler(reg, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(string(body))))
 	var out map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("response is not JSON: %v: %s", err, rec.Body.String())
@@ -61,7 +61,7 @@ func TestToolsListHasPatternTools(t *testing.T) {
 	}
 	rec := httptest.NewRecorder()
 	body := `{"jsonrpc":"2.0","id":"a","method":"tools/list"}`
-	NewHandler(reg).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body)))
+	NewHandler(reg, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body)))
 
 	var out map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
@@ -267,7 +267,7 @@ func TestListPatternsToolReportsNoPerformanceData(t *testing.T) {
 func TestUnknownTool(t *testing.T) {
 	rec := httptest.NewRecorder()
 	body := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"nope"}}`
-	NewHandler(nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body)))
+	NewHandler(nil, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body)))
 	var out map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("response is not JSON: %v", err)

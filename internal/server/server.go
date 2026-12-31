@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/dlddu/explain-loop/internal/auth"
+	"github.com/dlddu/explain-loop/internal/capture"
 	"github.com/dlddu/explain-loop/internal/mcp"
 	"github.com/dlddu/explain-loop/internal/registry"
 	"github.com/dlddu/explain-loop/internal/version"
@@ -22,6 +23,9 @@ type health struct {
 type Options struct {
 	// Registry 가 nil 이면 데이터 읽고 쓰는 도구를 노출하지 않는다.
 	Registry *registry.Registry
+
+	// Capture 가 nil 이면 요청 수집 도구를 노출하지 않는다.
+	Capture *capture.Store
 
 	// Auth 가 nil 이면 인증 없이 /mcp 를 연다 (MCP_AUTH_DISABLED=1 — 로컬·kind e2e 전용).
 	Auth *auth.Config
@@ -38,7 +42,7 @@ func App(opts Options) http.Handler {
 	mux.HandleFunc("GET /healthz", healthz)
 	mux.HandleFunc("GET /readyz", readyz)
 
-	mcpHandler := mcp.NewHandler(opts.Registry)
+	mcpHandler := mcp.NewHandler(opts.Registry, opts.Capture)
 	if opts.Auth != nil {
 		mux.Handle("POST /mcp", opts.Auth.RequireBearer(mcpHandler))
 		mux.Handle("GET /.well-known/oauth-protected-resource", opts.Auth.MetadataHandler())
