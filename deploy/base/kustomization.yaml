@@ -2,7 +2,6 @@
 #   1) 운영    overlays/prod — flux-cd-apps/cluster/explain-loop.yaml 이 `deploy` 브랜치에서 적용.
 #              deploy = main@SHA + 「이미지를 그 SHA 로 고정」 커밋 하나(CI 의 `pin`).
 #   2) e2e     overlays/e2e — CI(test.yml)가 PR 에서 발행된 이미지를 kind 에 올려 적용.
-#
 # `images:` 변환을 여기(와 어떤 overlay 에도) 두지 않는다. 태그의 단일 출처는
 # deployment.yaml 의 image 줄이고(= pin 이 쓰는 자리), 다른 태그가 필요한 쪽은 이름으로
 # retag 한다(e2e: CI 가 실행 시점에 덧붙임).
